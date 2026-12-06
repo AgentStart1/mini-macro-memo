@@ -6,20 +6,37 @@
 
 React 与 React DOM 保持 19.3.1，Worklets 保持 0.13.1，以保留 Dependabot 的补丁更新。这些版本满足 React Native 的 React peer 版本范围，以及 Reanimated 4.7 对 Worklets 0.13.x 的兼容范围。SDK 当前精确推荐 19.3.0 和 0.13.0，因此 `expo.install.exclude` 只针对这两项具体推荐设置例外。Expo 推荐变化时重新评估这些例外，不要用它们绕过其他发布系列的检查。
 
-使用 `npm ci` 安装后运行以下检查：
+## 从源码运行
+
+在仓库根目录运行 `npm ci`。准备好 JDK 17 和 Android SDK，并启动模拟器或连接已启用 USB 调试的设备，执行 `npm run android` 构建并启动应用。Android 环境的配置步骤见 [Expo Android 指南](https://docs.expo.dev/workflow/android-studio-emulator/)。
+
+在配有 Xcode 的 macOS 上，可运行 `npm run ios` 启动 iOS 构建。在浏览器中预览界面可运行 `npm run web`。在已安装兼容版本 Expo Go 的设备上，可用 `npm start` 启动开发服务器，再按终端提示打开应用。
+
+界面路由位于 `app/`，Apify API 和下载历史的实现位于 `services/`。
+
+## 检查与 Android 构建
+
+安装依赖后，在仓库根目录运行以下命令，执行与 Android CI 一致的源码和 Web 检查。
 
 ```sh
 npx expo install --check
 npx expo-doctor
 npx tsc --noEmit
 npm run lint
-npx expo export --platform all
+npx expo export --platform web
+```
+
+如需验证所有平台的打包，可另外运行 `npx expo export --platform all`。如需生成 Android release APK，从仓库根目录运行以下命令。
+
+```sh
 npx expo prebuild --platform android --no-install
 cd android
 ./gradlew assembleRelease
 ```
 
-Windows 上最后一条命令使用 `gradlew.bat`。原生编译需要本地 Android SDK 和 JDK。GitHub 工作流先执行兼容性、类型和 lint 检查，再生成并构建 release APK。Expo 配置插件将诊断输出到 stderr，确保 `npx expo config --json` 等命令在 stdout 输出有效 JSON。
+在 Windows PowerShell 中将最后一条命令换成 `.\gradlew.bat assembleRelease`。APK 位于 `android/app/build/outputs/apk/release/`。
+
+[Android 工作流](.github/workflows/build-android.yml) 通过 `COM_STORYTELLER_F_SIGN_*` secrets 向 [Expo 签名插件](plugins/with-android-signing.js) 提供发布签名配置。签名插件将诊断输出到 stderr，确保 `npx expo config --json` 等命令在 stdout 输出有效 JSON。
 
 SDK 58 Router 组件使用 `expo-router/tabs` 和 `expo-router/react-navigation` 导出的导航类型与基础组件。Router 自定义标签按钮应使用这些导出，确保类型与 Router 内置导航组件匹配。
 
@@ -41,7 +58,7 @@ arguments "-DCMAKE_OBJECT_PATH_MAX=245"
 
 Android 工作流使用 `gradle/actions/setup-gradle` 缓存 Gradle User Home，包括 Wrapper 分发包和下载的依赖。只有 `main` 写入缓存；pull request、tag 和其他分支只读恢复。Gradle 版本仍由 `npx expo prebuild` 生成的 Wrapper 决定。生成的 Android 项目和签名文件不包含在此缓存中。
 
-验证变更时，先在 `main` 运行工作流填充缓存，再打开 pull request，查看 setup-gradle 恢复日志和作业摘要。两次运行都必须从干净检出完成 prebuild、`assembleRelease` 和 APK artifact 上传。比较构建耗时和缓存传输大小；仅命中缓存不能证明提速。更改 Expo 依赖或生成的 Wrapper 版本后，确认构建正确解析所需版本。tag 构建继续使用已有的独立 GitHub Release 上传作业。
+验证变更时，先在 `main` 运行工作流填充缓存，再打开 pull request，查看 setup-gradle 恢复日志和作业摘要。两次运行都必须从干净检出完成 prebuild、`assembleRelease` 和 APK artifact 上传。比较构建耗时和缓存传输大小；仅命中缓存不能证明提速。更改 Expo 依赖或生成的 Wrapper 版本后，确认构建正确解析所需版本。
 
 ## 依赖更新
 
