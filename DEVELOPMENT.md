@@ -23,6 +23,20 @@ Windows 上最后一条命令使用 `gradlew.bat`。原生编译需要本地 And
 
 SDK 58 Router 组件使用 `expo-router/tabs` 和 `expo-router/react-navigation` 导出的导航类型与基础组件。Router 自定义标签按钮应使用这些导出，确保类型与 Router 内置导航组件匹配。
 
+## Windows Android Release 构建排障
+
+先运行 `npx expo install --check` 验证 SDK 依赖兼容性。如果原生构建在 React Native codegen 阶段报 `ninja: error: mkdir(...): No such file or directory` 或文件名过长，检查 `android/app/.cxx` 下 `CMakeCache.txt` 记录的 `CMAKE_MAKE_PROGRAM` 和失败目标的完整路径。CMake 生成的对象文件路径可能超过 Windows 工具链支持的长度。
+
+确认 Windows 已启用长路径。优先安装包含 Ninja 1.12 或更新版本的 Android SDK CMake，再用本机 Gradle 用户目录的 `android.cmakeVersion` 属性选择它。切换后，在干净的临时构建副本重新运行 Expo prebuild，以便 CMake 使用新的工具链。具体安装和配置步骤见 [Expo 的 Windows 长路径说明](https://docs.expo.dev/troubleshooting/windows-long-paths/)。
+
+如果本机仍使用 SDK 自带的旧版 Ninja，可以在短路径的临时副本运行 `npx expo prebuild --platform android --no-install`，再把以下参数加到生成的 `android/app/build.gradle` 中 `android.defaultConfig.externalNativeBuild.cmake` 配置块：
+
+```groovy
+arguments "-DCMAKE_OBJECT_PATH_MAX=245"
+```
+
+从生成的 `android` 目录运行 `gradlew.bat --no-daemon assembleRelease`，检查 `app/build/outputs/apk/release/` 下的 APK。这个组合已在 Windows 上生成包含 arm64-v8a、armeabi-v7a、x86 和 x86_64 的 Release APK。将上述参数和生成文件留在临时构建副本。
+
 ## Android CI 缓存
 
 Android 工作流使用 `gradle/actions/setup-gradle` 缓存 Gradle User Home，包括 Wrapper 分发包和下载的依赖。只有 `main` 写入缓存；pull request、tag 和其他分支只读恢复。Gradle 版本仍由 `npx expo prebuild` 生成的 Wrapper 决定。生成的 Android 项目和签名文件不包含在此缓存中。
