@@ -2,7 +2,7 @@
 
 ## SDK 与构建要求
 
-应用使用 Expo SDK 58、React Native 0.88.1，以及 Node.js 26 或更新版本。CI 和 Web Docker 构建使用 Node.js 26；Expo 58 不支持 Node.js 25。Expo prebuild 根据 SDK 58 模板生成 Gradle 9.4.1。不要通过修改被忽略的原生目录，脱离 SDK 单独升级 Wrapper。
+应用使用 Expo SDK 58、React Native 0.88.2，以及 Node.js 26 或更新版本。CI 和 Web Docker 构建使用 Node.js 26；Expo 58 不支持 Node.js 25。Expo prebuild 根据 SDK 58 模板生成 Gradle 9.4.1。不要通过修改被忽略的原生目录，脱离 SDK 单独升级 Wrapper。
 
 React 与 React DOM 保持 19.3.1，Worklets 保持 0.13.1，以保留 Dependabot 的补丁更新。这些版本满足 React Native 的 React peer 版本范围，以及 Reanimated 4.7 对 Worklets 0.13.x 的兼容范围。SDK 当前精确推荐 19.3.0 和 0.13.0，因此 `expo.install.exclude` 只针对这两项具体推荐设置例外。Expo 推荐变化时重新评估这些例外，不要用它们绕过其他发布系列的检查。
 
@@ -65,3 +65,5 @@ Android 工作流使用 `gradle/actions/setup-gradle` 缓存 Gradle User Home，
 Dependabot 每周检查根目录 npm 依赖、GitHub Actions 和 Docker 基础镜像。每种生态最多允许五个未关闭的版本更新 pull request。npm 的 minor 和 patch 更新合并分组，Actions 的 minor 和 patch 更新也分别合并分组；major 更新保持独立，便于审查。更新不会自动合并。Expo、React Native 和原生模块更新必须根据目标 SDK 的兼容性表一起审查，即使 Dependabot 将其标记为 minor 更新，例如 React Native 0.x 版本。
 
 npm 更新先运行 `npm ci` 和 `npx expo install --check`，确认 Expo SDK 兼容性，再审查 Android 构建。Dependabot 不管理 Expo prebuild 生成的 Gradle 文件。只有 `.github/dependabot.yml` 出现在仓库默认分支时配置才会生效；fork 仓库还需要在 Settings 中启用 Dependabot 版本更新。
+
+ESLint 保持在 9.x，直到 `eslint-config-expo` 使用的 `eslint-plugin-import` 和 `eslint-plugin-react` 支持 ESLint 10。
