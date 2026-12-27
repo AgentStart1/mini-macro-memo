@@ -18,16 +18,12 @@ jobs:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
-    with:
-      use-cache: true
 
   build:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
-    with:
-      use-cache: true
     secrets:
       COM_STORYTELLER_F_SIGN_ALIAS: ${{ secrets.COM_STORYTELLER_F_SIGN_ALIAS }}
       COM_STORYTELLER_F_SIGN_KEY: ${{ secrets.COM_STORYTELLER_F_SIGN_KEY }}

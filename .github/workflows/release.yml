@@ -15,8 +15,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
-    with:
-      use-cache: false
     secrets:
       COM_STORYTELLER_F_SIGN_ALIAS: ${{ secrets.COM_STORYTELLER_F_SIGN_ALIAS }}
       COM_STORYTELLER_F_SIGN_KEY: ${{ secrets.COM_STORYTELLER_F_SIGN_KEY }}
