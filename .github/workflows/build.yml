@@ -1,0 +1,105 @@
+name: Build Android APK
+
+on:
+  workflow_call:
+    inputs:
+      use-cache:
+        description: Allow dependency caches for this build
+        type: boolean
+        default: false
+    secrets:
+      COM_STORYTELLER_F_SIGN_ALIAS:
+        required: false
+      COM_STORYTELLER_F_SIGN_KEY:
+        required: false
+      COM_STORYTELLER_F_SIGN_KEY_PASSWORD:
+        required: false
+      COM_STORYTELLER_F_SIGN_PATH:
+        required: false
+      COM_STORYTELLER_F_SIGN_STORE_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Locate npm downloads
+        if: inputs.use-cache
+        id: npm-dir
+        shell: bash
+        run: echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore npm downloads
+        if: inputs.use-cache
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-dir.outputs.path }}
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check SDK compatibility and source
+        if: github.event_name != 'release'
+        run: |
+          npx expo install --check
+          npx expo-doctor
+          npx tsc --noEmit
+          npm run lint
+          npx expo export --platform web
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+          cache-disabled: ${{ !inputs.use-cache }}
+
+      - name: Build release APK
+        run: npx expo prebuild && cd android && ./gradlew assembleRelease
+        env:
+          com.storyteller_f.sign_path: ${{ secrets.COM_STORYTELLER_F_SIGN_PATH }}
+          com.storyteller_f.sign_key: ${{ secrets.COM_STORYTELLER_F_SIGN_KEY }}
+          com.storyteller_f.sign_alias: ${{ secrets.COM_STORYTELLER_F_SIGN_ALIAS }}
+          com.storyteller_f.sign_store_password: ${{ secrets.COM_STORYTELLER_F_SIGN_STORE_PASSWORD }}
+          com.storyteller_f.sign_key_password: ${{ secrets.COM_STORYTELLER_F_SIGN_KEY_PASSWORD }}
+
+      - name: Upload APK artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Save npm downloads
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-dir.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
