@@ -36,6 +36,8 @@ cd android
 
 在 Windows PowerShell 中将最后一条命令换成 `.\gradlew.bat assembleRelease`。APK 位于 `android/app/build/outputs/apk/release/`。
 
+[测试工作流](.github/workflows/test.yml)在面向 `main` 的 PR 中执行无签名验证，主分支和手动构建先调用同一套检查。
+
 [Android 工作流](.github/workflows/build-android.yml) 通过 `COM_STORYTELLER_F_SIGN_*` secrets 向 [Expo 签名插件](plugins/with-android-signing.js) 提供发布签名配置。签名插件将诊断输出到 stderr，确保 `npx expo config --json` 等命令在 stdout 输出有效 JSON。
 
 SDK 58 Router 组件使用 `expo-router/tabs` 和 `expo-router/react-navigation` 导出的导航类型与基础组件。Router 自定义标签按钮应使用这些导出，确保类型与 Router 内置导航组件匹配。

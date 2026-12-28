@@ -2,11 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,13 +10,10 @@ permissions:
 
 jobs:
   verify:
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/build.yml
-    permissions:
-      contents: read
+    uses: ./.github/workflows/test.yml
 
   build:
-    if: github.event_name != 'pull_request'
+    needs: verify
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
